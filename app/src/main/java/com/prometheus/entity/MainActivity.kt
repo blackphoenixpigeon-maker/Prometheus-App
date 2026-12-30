@@ -1,40 +1,18 @@
 package com.prometheus.entity
-
-import android.annotation.SuppressLint
-import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.webkit.WebChromeClient
-import android.webkit.WebView
-import android.webkit.WebViewClient
+import android.content.Intent
+import android.net.Uri
+import android.os.*
+import android.provider.Settings
+import android.webkit.*
 import androidx.appcompat.app.AppCompatActivity
-import com.chaquo.python.Python
-import com.chaquo.python.android.AndroidPlatform
-
 class MainActivity : AppCompatActivity() {
-    private lateinit var webView: WebView
-
-    @SuppressLint("SetJavaScriptEnabled")
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        if (!Python.isStarted()) {
-            Python.start(AndroidPlatform(this))
-        }
-        val dataDir = filesDir.absolutePath
-        Thread {
-            val py = Python.getInstance()
-            py.getModule("android_launcher").callAttr("boot_all", dataDir)
-        }.start()
-
-        webView = WebView(this)
-        webView.settings.javaScriptEnabled = true
-        webView.settings.domStorageEnabled = true
-        webView.webViewClient = WebViewClient()
-        webView.webChromeClient = WebChromeClient()
-        setContentView(webView)
-
-        Handler(Looper.getMainLooper()).postDelayed({
-            webView.loadUrl("http://127.0.0.1:8080")
-        }, 1800)
-    }
+ override fun onCreate(b: Bundle?) {
+  super.onCreate(b)
+  if (Build.VERSION.SDK_INT >= 23 && !(getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)) { try { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) } catch (_: Exception) {} }
+  val si = Intent(this, PrometheusService::class.java)
+  if (Build.VERSION.SDK_INT >= 26) startForegroundService(si) else startService(si)
+  val wv = WebView(this)
+  wv.settings.javaScriptEnabled = true; wv.settings.domStorageEnabled = true; wv.webViewClient = WebViewClient(); setContentView(wv)
+  Handler(Looper.getMainLooper()).postDelayed({ wv.loadUrl("http://127.0.0.1:8080") }, 2000)
+ }
 }
